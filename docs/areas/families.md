@@ -1,5 +1,7 @@
 # Families, forms, materials and textures
 
+> **Note (2026-12-04):** the window this write-up names was egui's, and it was removed that day; paths under `crates/ui-egui` and `apps/bimcraft` and names such as `BimApp` are in git history, and the desktop is Rune's now ([the Rune UI](rune-ui.md)). The core's part of this write-up is unchanged; what the Rune window has of this feature and what it lacks is in its area's "Not done" paragraphs ([dialogs](rune-ui-dialogs.md), [properties](rune-ui-properties.md), [views](rune-ui-views.md), [plan tools](rune-ui-tools.md)).
+
 Moved from the root `CLAUDE.md`, word for word: the root keeps the rules and the map, and this file is read when the area is touched.
 
 A family (`Model::families`, `family.rs`) is parameters, types that set them and forms in its own axes: x along a
@@ -1484,7 +1486,9 @@ to the right of someone facing the wall), about z or the normal, so it turns wit
 goes up it. `component {…, host: {face: {element, face}}}` takes `at` [x, y] onto a floor's, a ceiling's or a roof's face
 and [x, y, z] onto a wall's side (its nearest point; [x, y] alone is refused there), `offset` along the face's normal;
 `edit_work_plane {ids, host: {face: …}}` puts components on one. Work Plane reads `Floor : Generic - 200mm : Top`, `elements`
-gives `host_element` and component schedules a Host field. IFC keeps the placement and writes no host relation (IFC4 has
+gives `host_element` and component schedules a Host field. Always Vertical is a component option: an annotation family is 2D
+and has no sloped host to stay upright on, so its row is shown greyed.
+IFC keeps the placement and writes no host relation (IFC4 has
 none for an element that fills nothing). FORMAT 18 holds this change: a build that reads up to 17 knows no `host`, and a file
 of 17 holds none.
 The desktop's Component tool offers Place on Face beside Place on Work Plane: in plan it places on the top of the highest
@@ -1698,7 +1702,7 @@ schedule, IFC.
   built: the frame's pieces (`Model::opening_pieces`) and a picture of the 3D view probed across the opening's edges (the wall
   just outside, the frame just inside, through the light). The IFC is read back for each IfcWindow's size, its
   IfcOpeningElement, the IfcRelVoidsElement to its IfcWall and Width and Height in `Qto_WindowBaseQuantities`.
-  `cargo test -p bimcraft-ui-egui family_exit`; with `BIMCRAFT_F10_DUMP` set to a folder it also saves the screenshots
+  `cargo test -p bimcraft-ui-egui family_exit` (egui's test, removed on 2026-12-04 with its window; the Rune window's Family Editor tests are in `crates/ui-rune`); with `BIMCRAFT_F10_DUMP` set to a folder it also saves the screenshots
   (`f10-*.png`: Pick Lines with Lock, Tab onto Sill, the family's plan and Front elevation, Family Types, the project's plan,
   elevation and 3D view at two types, the schedule) and its IFC (`f10-window.ifc`) there.
 - **Commands** (`ci/family-window.txt`): the same family through the `family` command, placed, flexed with `modify` and
@@ -1808,3 +1812,31 @@ In `crates/ui-egui`, the Family Editor:
 - `editor/modify.rs`: the Modify panel's tools, in a plan, an elevation and a sketch.
 - `editor/measure.rs`: Measure and Create Similar.
 - `editor/clipboard.rs`: the family's Clipboard panel, Ctrl+C, Ctrl+X and Ctrl+V, Paste Aligned.
+
+## Pick New Host for an existing opening
+
+`pick_new_host {id, wall, offset}` changes an ordinary door or window's host and its insertion-point distance from the target
+wall's start, in millimetres (the opening centre while the family origin is at its datums). Both references accept an id or GUID. It delegates to `modify`; `Model::check` remains the
+single source of fit, overlap and family-parameter validation. One successful call adds one undo step. Refusal preserves
+the model and history. The element is never deleted/recreated: its id/GUID, mark, family/type, instance/project parameters,
+sill and hand/facing flags remain. Tags and references continue to name the same opening. Families evaluate against the
+new wall's thickness. Old/new wall cuts and their derived graphics follow the changed host reference.
+
+The integrated family-origin semantics apply unchanged: `offset`/`sill` place the family's origin; `opening_middle` derives
+the physical opening centre/bottom. A moved origin can give a valid door a negative stored sill. Rehosting keeps that sill,
+the family origin and both flips, so its physical height is preserved on equal-base hosts. It neither recentres the family
+nor settles an origin a second time. Mirrored and rotated targets use the existing placement transform.
+
+`rehost.rs` limits eligibility to unpinned, ungrouped ordinary openings with ordinary straight source/target walls on the
+same level and at the same `own_base` elevation (within 0.000001 mm). Curtain walls, panel replacement walls, curved, slanted or profiled walls,
+grouped source or target walls, and any Edit Group session are refused. The original wall is not a new host: use Move
+for same-wall changes. Different levels/bases are deferred rather than silently changing the sill datum. Existing policy
+permitting a head above the wall top is retained. Flips stay relative to the target wall's interior/exterior faces;
+reversing its axis may reverse the opening's world orientation. This is the agreed behavior, not a claim of native Revit parity.
+
+The desktop exposes this in plans only ([desktop](desktop.md)); CLI and MCP execute the same command. No saved fields or
+FORMAT change. `rehost_tests.rs` covers identity, parameters, flips, fit/refusal, group/curtain/curved controls, raised bases,
+read-only, history, save/open, tags/dimensions, family thickness and fresh/incremental geometry. Source-backed external
+family evaluators are not part of upstream main and need their own compatibility replay.
+Slanted and profiled walls are supported by the model but remain outside this tool's scope. Both source and target
+eligibility reject nonzero `slant` or a nonempty `profile`; tests verify atomic refusal and ordinary-wall controls.

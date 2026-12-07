@@ -19,7 +19,7 @@ The README lists what the engine, the desktop, the CLI and the MCP server do. Wh
 - **Done lately, so not repeated below:** families (revolves and voids, doors and windows as hosted families, the Family
   Editor, adaptive families), textures by material or from a picture, Paint, favorites kept for every project, model and
   detail groups, copy and paste, project templates, Co-Work, the AI assistant, plugins and PyAddins, and packages for Windows,
-  Linux (AppImage, Flatpak, deb, rpm, Arch, tarball, riscv64) and macOS. Auto-update from GitHub releases is done for the Windows installer's copy, an AppImage and the macOS app.
+  Linux (AppImage, Flatpak, deb, rpm, Arch, tarball; riscv64 up to 0.12.0, not since Rune became the only desktop) and macOS. Auto-update from GitHub releases is done for the Windows installer's copy, an AppImage and the macOS app.
 - **The file** is a `.bimc` project (compact JSON, or zipped with Compressed save) with a `format` version (21 now): an
   older file, `.bimcraft` and `.json` ones too, is migrated on open, and a newer one is refused, saying so. A field this
   version doesn't know (a newer one's, in the same format) is left out and named, and the rest opens; commands still refuse
@@ -92,6 +92,7 @@ The goal is the editing tools a working architect reaches for every hour.
 | Join and cut geometry (wall to floor, column to wall cleanups in plan and section); Disallow and Allow Join of walls and runs are done | M |
 | Wall openings (rectangular cuts) and ~~wall profile editing (an elevation sketch)~~: Edit Profile done (an outline with holes, still holding its doors and windows, and slanted walls); left: the Wall Opening tool | M |
 | Wall sweeps and reveals as profiles along a wall | M |
+| Guided snapping on every axis in the 3D view, as ArchiCAD's: tracking guides along x, y and z from the points the cursor has rested on, smart axes that line up with the element under the cursor (a wall's run, a slab's edge), and their crossings; today the 3D view's Move, Copy, Rotate and Mirror snap as the level's plan snaps, and on a side's plane to corners, edges, levels and 10 mm | M |
 | ~~Room separation lines~~; ~~room bounding on and off per wall~~ and per column | S | Done: room separation lines (`room_separator`, an `IfcVirtualElement` in IFC); walls' and columns' `room_bounding` turns off |
 | **Curtain walls**: ~~a grid pattern with panel and mullion types, an editor for it, fit and justification, butt and mitre joins, one part's own type, a wall in a panel's place, panels and mullions shown, hidden and painted apart in a view, corner mullions, a wall's own grids, added or moved by hand, Tab through its parts and grids, Fit Evenly, restarting the row pattern at the levels a wall crosses, segments of a grid taken off to merge panels, curved walls (faceted) and slanted ones, Revit import of curtain walls~~. Left: rotated, diagonal and brick patterns; sizing by clear glass; embedding in a basic wall; curtain systems on faces; custom mullion profiles; Curtain Panel door families; silicone joints between panels; saved patterns; IFC import of curtain walls | XL |
 
@@ -107,7 +108,7 @@ The goal is a printable, coordinated drawing set.
 
 | Item | Size |
 |---|---|
-| Duplicate view (with or without detailing) and dependent views: done for plans (`duplicate_view`, DP); left: sections, elevations, 3D views, schedules and sheets | M |
+| Duplicate view (with or without detailing) and dependent views: done for plans (`duplicate_view`, DP); ~~plain section and elevation duplication~~: done (`duplicate_view`, Project Browser > right-click a section or an elevation > Duplicate), with the same cut or direction, crop, scale, graphics and underlay, independently editable and without copying annotations. Left: section and elevation duplication with detailing, dependent sections and elevations, and duplication of 3D views, schedules and sheets | M |
 | Detail lines, filled regions, masking regions, line styles: done (line patterns and styles, detail lines a line a click or as a polyline, the shared sketch solver, fill patterns, filled region types, filled and masking regions); left: the rows below | M |
 | Line draw tools for detail lines, sketches and walls: done (rectangle, inscribed and circumscribed polygon, circle, start-end-radius, centre-ends, tangent end and fillet arcs, spline by control points and through points, ellipse and partial ellipse, polyline, Pick Lines, Sides, Radius and Offset; Join into Polyline and Explode Polyline); Fillet Arc and Pick Lines for walls too; ~~Pick Faces~~ for walls on a mass's faces done too | M |
 | A line style for each of a region's boundary lines, or invisible: done | S |
@@ -151,8 +152,8 @@ left is mostly content.
 | Material roughness for the 3D view (textures are done; materials' surface and cut patterns as the project's fill patterns: done) | M |
 
 **Exit criteria**: a user draws a parametric window in the family editor, places it, flexes its types, and it schedules
-and exports to IFC correctly. Met: `crates/ui-egui/src/tests/family_exit.rs` does it through the desktop UI, and
-`ci/family-window.txt` does it in CI's IFC job.
+and exports to IFC correctly. Met: `crates/ui-egui/src/tests/family_exit.rs` did it through the egui desktop UI (removed on 2026-12-04; the Rune window's Family Editor
+is tested in `crates/ui-rune`), and `ci/family-window.txt` does it in CI's IFC job.
 
 ### 0.9: Interoperability
 
@@ -172,9 +173,9 @@ The goal is that BIMCraft fits into a mixed-software office.
 | ~~glTF 2.0 and OBJ export (for visualisation and the web)~~ | M | Done, with STL, through the export engine ([export](docs/areas/export.md)) |
 | U3D export, and 3D PDF (a PDF page holding the model as U3D) | L | The last format the export engine lists as planned. No Rust library writes U3D, so an encoder of our own from the public standard (ECMA-363); 3D PDF then embeds it through the PDF writer |
 | gbXML export (rooms and spaces, surfaces, openings) for energy tools | M | |
-| BCF 3.0 import and export: issues with viewpoints, opened in views | M | Begun: BCF 2.1 export (a 3D view's camera, a snapshot, the selected and the hidden elements). Left: import, BCF 3.0, and issues opened in views |
+| BCF 2.1 and 3.0 issues with viewpoints | M | Read issues and open their cameras, select components and apply host visibility. Export 3D views with snapshots or clashes with a viewpoint per pair. Left: issue editing and advanced viewpoint display |
 | CSV import of parameters' values (their definitions import and export today: `parameter_import`, [parameters](docs/areas/parameters.md)) | S | |
-| Clash detection between categories (solid intersection), reported as BCF | M | High value once the geometry is there |
+| Clash detection between categories (solid intersection), reported as BCF | M | Check tessellated closed solids in the host or a one-level federation. Left: live checks and view-pair filters |
 | ~~Point clouds: PTS, XYZ, PLY, LAS and E57 import, shown in 3D, plans and sections, with snaps to their points~~ | L | Done ([point clouds](docs/areas/point-clouds.md)). Public specifications only (ASPRS LAS 1.2 to 1.4, ASTM E2807). A cloud is project data placed by an element, capped and thinned on import, its origin moved so survey coordinates fit. LAZ needs a LASzip port and ReCap's RCP/RCS are closed, so neither comes in. IFC4 has no point cloud in common use, so export leaves them out and says so |
 
 **Exit criteria**: a project round-trips through IFC with another tool with no loss of supported elements; a consultant's
@@ -190,7 +191,7 @@ The goal is that someone could run a real small project on it.
 | ~~A navigation gizmo~~ (done: the 3D view's axis triad, `triad.rs`), steering and orbit around the selection; tiled windows (views already float in windows of their own, and palettes dock and float). Not Revit's ViewCube, which is Autodesk's trademark and design: an original one in the manner of Blender's open-source navigation gizmo (axis balls to click to look along an axis, drag to orbit), drawn in code | M |
 | ~~Project templates~~ (done: `.bimt` files, offered by New Project and the start page); shortcuts: export a set to a file, single keys | S |
 | Project Parameters window, UI/UX pass: tabs that keep one layout and size, columns that resize, sort and filter, a footer and actions that follow the tab (Parameters' Apply and counts show on tabs they don't concern), the In This Project table and the dictionary dropdown as one thing, changes not lost on Close without asking, and checks shared clearly across tabs | M |
-| Accessibility: keyboard reach for every dialog and screen-reader labels (egui's AccessKit) | M |
+| Accessibility: keyboard reach for every dialog and screen-reader labels (Rune has AccessKit on all three systems, and `Runtime::accessibility_json` makes the tree testable) | M |
 | A file-format stability promise, with 1.x files opening in every later 1.x | S |
 | Signed installers on all three operating systems (macOS signing is wired up and waits for a Developer ID) | M |
 | A documentation site: user guide, command reference generated from `catalog()`, API guide | M |
@@ -213,7 +214,7 @@ This runs alongside the releases, roughly one item per release, because agent us
 | ~~**MCP attached to the running desktop**~~: done through the window's control port and `mcp --connect`; `desktop_context` gives agents the selection and the active view (the camera not yet) | L | 0.6 |
 | MCP resources (the model summary, element JSON, rendered views by URI) and prompts (for example "model a house from this brief") | M | 0.6 |
 | MCP streamable HTTP transport and multiple sessions | M | 0.7 |
-| Richer queries: ~~by parameter value~~, by bounding box or ~~room~~, and relations (~~hosted in~~, bounded by, joined to); `query_elements` takes a schedule field and its value, a host and a room today | M | 0.7 |
+| Richer queries: by parameter value, room, host and 3D bounding box (done through `query_elements`). Relations bounded by and joined to remain | M | 0.7 |
 | Change notifications: which elements a command touched (also needed for incremental validation and worksharing): ~~the engine's~~ done (each model's change journal, and `script`'s `dry_run` lists what it would make, change and remove); left: notifications sent over MCP | M | 0.5 (engine) and 0.7 (MCP) |
 | Python bindings (PyO3) of `Session`, for scripting and notebooks | M | 0.8 |
 | A stable API version, a deprecation policy and semver on the command set | S | 1.0 |
@@ -273,5 +274,6 @@ them sooner.
   DXF the export makes, marked experimental until its files are proven in the programs that read them.
 - **The family editor's sketch mode** is as big as a small CAD program. Keep text, JSON and form-defined families working
   throughout, so agents and power users never wait on it.
-- **egui** suits a thin UI, but dense dialogs (schedules, V/G, the family editor) push it. Keep the core UI-free so a
-  second front end (web or WASM, say) stays possible.
+- **The front end** was egui until 2026-12-04 and is Rune now ([the Rune UI](docs/areas/rune-ui.md)): a pre-release framework with no API
+  promise, pinned by hash, whose dense dialogs (schedules, V/G, the family editor) are drawn from data the core builds. Keep the core
+  UI-free so a second front end (web or WASM, say) stays possible, and the old egui window is in git history if Rune ever has to go.

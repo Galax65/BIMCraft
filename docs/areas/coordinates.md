@@ -1,5 +1,7 @@
 # Coordinates
 
+> **Note (2026-12-04):** the window this write-up names was egui's, and it was removed that day; paths under `crates/ui-egui` and `apps/bimcraft` and names such as `BimApp` are in git history, and the desktop is Rune's now ([the Rune UI](rune-ui.md)). The core's part of this write-up is unchanged; what the Rune window has of this feature and what it lacks is in its area's "Not done" paragraphs ([dialogs](rune-ui-dialogs.md), [properties](rune-ui-properties.md), [views](rune-ui-views.md), [plan tools](rune-ui-tools.md)).
+
 Where a project stands in the world: Revit's Project Base Point, Survey Point and shared coordinates, with the traps its
 users complain of taken out. Why and what comes next: [the research](../coordinates-research.md) and
 [the plan](../coordinates-plan.md).
@@ -146,9 +148,11 @@ factor; IFC4.3's FactorZ is written 1.
 This fixes #342's merge, which kept main's conversion beside #284's: main's was anchored at the internal origin whatever
 `ifc_origin` said, so it was off by the origin's offset (and twice for shared).
 
-Import (`import::georeference`) reads the first conversion to a named CRS back as the site, composed with the shift a far
-model is moved by; without one, the context's `TrueNorth` and that shift make a site with no CRS, so what went out at map
-coordinates comes back keeping them. Tests: `coordinates_io_tests.rs` (`one_map_conversion_is_placed_at_the_files_origin`,
+Import (`import::georeference`) reads the first conversion to a named CRS back as the site, composed with the site's own
+placement, which the import takes out of the geometry (`import::site_placement`; Revit's shared coordinates are written there),
+and the shift a far model is moved by; without one, the context's `TrueNorth`, the site's placement and that shift make a site
+with no CRS, so what went out at map coordinates comes back keeping them, and what went out from any origin comes back at its
+internal coordinates. Tests: `coordinates_io_tests.rs` (`one_map_conversion_is_placed_at_the_files_origin`,
 and the round trip from every origin), `georef_tests.rs`.
 
 ## Far coordinates at import and export (the bias)
@@ -334,3 +338,10 @@ North TN (Revit's RN is its Reinforcement Numbers, kept for that), Spot Coordina
 Every change is a command and so one undo step. Tests: `coordinates_tests.rs`, and the payloads in the hostile sweep.
 
 In the desktop: below and in [the desktop](desktop.md).
+
+## Searching by spatial extent
+
+`elements {"category":"wall","bounds":[[0,0,0],[4000,4000,2500]]}` finds walls whose 3D bounding boxes intersect the given
+box in internal millimetres. Contact with the query boundary counts. Filters combine before pagination, and the result's
+`without_3d_bounds` counts elements that satisfy the other filters but have no bounds from the 3D solid geometry. The same
+argument is available in MCP's `query_elements` tool.

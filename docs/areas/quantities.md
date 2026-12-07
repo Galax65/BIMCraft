@@ -1,5 +1,7 @@
 # Quantities, steel and cost
 
+> **Note (2026-12-04):** the window this write-up names was egui's, and it was removed that day; paths under `crates/ui-egui` and `apps/bimcraft` and names such as `BimApp` are in git history, and the desktop is Rune's now ([the Rune UI](rune-ui.md)). The core's part of this write-up is unchanged; what the Rune window has of this feature and what it lacks is in its area's "Not done" paragraphs ([dialogs](rune-ui-dialogs.md), [properties](rune-ui-properties.md), [views](rune-ui-views.md), [plan tools](rune-ui-tools.md)).
+
 What the project's structure comes to: concrete, formwork and steel (`quantities.rs`, `commands/quantities.rs`; tests in
 `quantities_tests.rs`), the steel list and the cut plan (`steel.rs`, `commands/bars.rs`; tests in `steel_tests.rs`; the desktop's dialog is
 `ui-egui/src/steel.rs`). Cost is planned next and will be written here.
@@ -17,6 +19,12 @@ its plan projection.
 | `openings_area_m2` | what its openings take from that surface: a wall's doors, windows and the voids their families cut; a slab's or roof's own openings and the shafts through it |
 | `plan_area_m2` | a floor's or a roof's net plan projection; a flat floor's equals its `area_m2` |
 | `volume_m3` | net volume, less openings and shafts |
+
+Areas and volumes are shown in the project's units: m² and m³ by default, or the square and cubic units chosen in Manage >
+Project Units (mm², cm², m², in², ft² and their cubes). In Properties and Family Types the unit stands beside the value when
+**Show units in values** is on (Manage > Project Units). A schedule puts each unit in one place only: with the setting on, in the
+cell (`12.34 m³`) and its heading plain (`Volume`); off, in the heading (`Volume (m³)`) and the cell a number. Exports keep
+numbers as numbers and the unit in the heading, so a sum still adds them.
 
 A wall's net side is its net volume over its thickness (`walls::prisms`, `walls::prism_volume`), so an arched window cuts
 its arc, not its bounding rectangle; a wall of no known thickness has no area (null, not 0) and `Model::warnings` says
