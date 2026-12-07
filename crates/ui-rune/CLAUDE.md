@@ -1,9 +1,9 @@
 # bimcraft-ui-rune
 
-The desktop front end in [Rune](https://github.com/anomalyco/rune), a thin shell over the core's `Session`. **It is the default and
-the only UI** (the user's ruling of 2026-12-04): the egui front end (`crates/ui-egui`, `apps/bimcraft`) was removed that day, and this
-crate builds the `bimcraft` binary the packages carry. Why Rune, the measurements, the ruling and what the removal left out:
-[the Rune UI](../../docs/areas/rune-ui.md). The root rules hold: never crash, parameters are hostile, test first, the UI reads
+A second desktop front end in [Rune](https://github.com/anomalyco/rune), a thin shell over the core's `Session`. **It is not shipped.**
+egui (`crates/ui-egui`, `apps/bimcraft`) is the app: Rune was made the only UI on 2026-12-04 and that was taken back on 2026-12-07,
+because a build of main had lost view tabs, printing, the publisher and more. Rune is built beside egui until it matches it
+([the Rune UI](../../docs/areas/rune-ui.md)). The root rules hold: never crash, parameters are hostile, test first, the UI reads
 `session.model` and changes it only through `Session::execute`, words through `lang::t`, `tf` and `tc` with English fallback.
 When a comment or a line of the map below says "egui's" or "as egui does", it names the window this one replaced: its sources are in
 git history, in the last commit before the one that deleted `crates/ui-egui`.
@@ -11,13 +11,12 @@ git history, in the last commit before the one that deleted `crates/ui-egui`.
 ## A workspace of its own
 
 `crates/ui-rune` is `exclude`d from the root workspace and has its own `Cargo.lock`. Rune needs `[patch.crates-io]` forks of winit,
-wgpu-hal, naga, parley_engine, sctk-adwaita and the accesskit crates, and a patch applies to every crate of a workspace. The reason
-it was kept apart was eframe's winit and wgpu, which the patches would have replaced; with egui gone the join with the root is
-possible (one lock, the patch table in the root manifest, one toolchain pin) and is not done: the root builds on `stable`, this crate
-on 1.99.1. So here, inside `crates/ui-rune`:
+wgpu-hal, naga, parley_engine, sctk-adwaita and the accesskit crates, and a patch applies to every crate of a workspace. It is
+kept apart because the patches would replace eframe's winit and wgpu under egui. The root builds on `stable`, this crate on 1.99.1.
+So here, inside `crates/ui-rune`:
 
 - `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` (the root's `--workspace` does not reach it); CI is
-  `.github/workflows/rune-ui.yml`, and every release job runs `cargo test --locked` here too. The toolchain is pinned in
+  `.github/workflows/rune-ui.yml`. The toolchain is pinned in
   `rust-toolchain.toml` (Rune's own, 1.99.1), not `stable`.
 - **The version** in this crate's `Cargo.toml` is a literal that follows the root's `[workspace.package]` version: bump both, and the
   `Cargo.lock` here (`tests/entry.rs` fails when they differ, and `--locked` builds when the lock does not). The installed copies of

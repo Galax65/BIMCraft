@@ -1,21 +1,6 @@
-# The old desktop (egui): browser, docking, settings, picking, snapping, clicks, startup, tags
+# The desktop app: browser, docking, settings, picking, snapping, clicks, startup, tags
 
-**Historical: the egui window was removed on 2026-12-04.** Rune is the only desktop now ([the Rune UI](rune-ui.md), the ruling at its
-end). This file was moved from the root `CLAUDE.md` word for word and then grew with the egui window, so its file and module names
-(`browser.rs`, `dock.rs`, `startup.rs`, `bench.rs`, `BimApp`, `Settings`) are the window's and are in git history, in the last commit
-before the one that deleted `crates/ui-egui`. Read it for why that window worked as it did and for what Rune ported, not as a
-description of code that exists. Where each topic lives now:
-
-| Here | Now |
-|---|---|
-| The Project Browser, docking, floating views, the start page | the browser and the Start dialog in [the views](rune-ui-views.md) and [the dialogs](rune-ui-dialogs.md); docking, tabs and floating views are not built |
-| Settings, language, units, theme, recent files and templates | [the dialogs](rune-ui-dialogs.md) (Settings, the Start dialog); the files are the same `settings.json`, `recent.json` and `templates.json` |
-| Picking, snapping, grips, clicks, temporary dimensions | [the plan tools](rune-ui-tools.md) (`select.rs`, `snapping.rs`, `grips.rs`, `tempdim.rs`) |
-| Startup, the log and the graphics ladder (`startup.rs`, `bimcraft.log`, `graphics.json`) | gone; Rune retries a failed card and then draws on its CPU painter ([the Rune UI](rune-ui.md)); `crates/ui-rune/src/main.rs` and `cli.rs` are the front door |
-| The control port and Settings > Agents | `crates/ui-rune/src/control.rs` ([the apps](../../apps/CLAUDE.md)) |
-| Autosave, recovery and the close question | `app/guard.rs` and `app/autosave.rs` in `crates/ui-rune` |
-| `--bench` (Benchmarking the window) | removed; Rune's `--script` and `ci/measure-*.sh` do the job ([looking at the result](looking-at-results.md)) |
-| Background grids, Lengths in fields, Compressed save, Project templates (the last sections) | the core's: `background_grid.rs`, `Units::field`, `save {compress}`, `open {as_template}` still work as written; the menus and popups they name were egui's |
+Moved from the root `CLAUDE.md`, word for word: the root keeps the rules and the map, and this file is read when the area is touched.
 
 The Project Browser (`browser.rs`) builds its tree as `Node`s and draws it through its tab (`browser::Tab`) and its search
 (`browser::spans`, wildcards and all, a pure function with its tests): a new kind of entry is a `Node` in `browser_tree`.
@@ -27,6 +12,15 @@ block's and the schedules already on the sheet's corners (`sheet::border_frame`,
 `paper::schedule_target`, `paper::placed_schedule_frames`), and the frame is previewed and placed at the snapped middle; a
 small square marks the corner it took. A release off the paper changes nothing; with no sheet open the status says to open
 one. Panel schedules and reinforcement details are not drag sources.
+
+It is a list too: a click picks the row and opens it, Ctrl adds or takes one, Shift takes the run from the last pick, and
+the picked rows (`BrowserSel`) stay picked while views open. With the browser the last clicked, Delete (Del, or Backspace on
+a Mac) takes the picked rows and never the view's selection behind them; anywhere else it deletes the view's selection as
+before. Elements go in one `delete`, types and families through `delete_type`, all in one `Session::transaction`, so Undo is
+one step and a used type rolls the whole batch back. Every row that can be deleted has Delete in its right-click menu (a
+type says Delete Type, a family Delete Family, a link Delete); `{3D}`, the seven standard schedules, groups and headers have
+none. A right click outside the picked rows picks the one clicked first, as a list does; a click on empty space lets the
+picking go. A field or a dialog takes the key first, and a hidden palette keeps no focus.
 Palettes dock and float (`dock.rs`): `Docking` is where they are (stacks of tabs down the left or right side or along the
 bottom, or floating windows), apart from its drawing, so tests and the settings file read it; a new palette is a row of
 `Palette` and its body in `palette_body`. A view's tab floats it in a window (`BimApp::floating`; `views` are the tabs and
@@ -36,6 +30,41 @@ ids inside a view are per view (`push_id`), so two views on screen never clash. 
 `settings.json` beside the favorites (`BimApp::use_settings`, which the desktop's `main` calls; tests never write it unless
 they hand it a file): what it keeps is `Settings`, written when it changes, between drags; a setting still to come goes on
 its page greyed out (`later`).
+
+### Windows of the app's own (more than one screen)
+
+A floating view, a floating palette and every dialog that goes through `popup::Modal` is a window of the app's own on the
+desktop (`own_window.rs`, an egui immediate viewport), so it can be dragged off the main window onto any screen. None wears
+the system's title bar, on any system (`own_window::borderless`: no decorations, and on macOS no title bar, title or traffic
+lights either): each draws its own header, whose ground moves the window by the system's own move (`StartDrag`), so the
+system's snapping works, and thin zones along its edges resize it (`BeginResize` on Windows and Linux; macOS can't be asked,
+so there the window follows the pointer, `own_window::resized`). While BIMCraft has the focus its windows lie over the main
+one (`WindowLevel::AlwaysOnTop`); while another app has it they are ordinary windows. A floating view's header has Full Screen,
+Minimize (the system's), Dock (back onto the tab bar) and Close, and the system's close (Alt+F4, Cmd+W) closes it as Close does; the
+keys typed in it that nothing there took go to the main window's next frame (`BimApp::forwarded`, `raw_input_hook`), so
+shortcuts, Escape and Delete work there too. A dialog in a window of its own is as big as what it holds, measured each frame,
+first centred on the main window, which stays dimmed and takes no clicks behind it; a click there brings the dialog forward.
+Its room (`popup::body_room`) is still the main window's. Where egui can't open windows (the tests' harness,
+`Context::embed_viewports`), all of them are drawn inside the main window as before, and a floating view's Minimize folds it
+to its title and its Full Screen fills the main window. Full Screen, in a window of its own, is the system's on the screen
+the view stands on (`OwnWindow::fullscreen`, a change of `with_fullscreen`); Exit Full Screen, or the system's own way out
+(Escape or the green button on macOS), brings it back where it stood (`FloatView::fullscreen` keeps `at` and `size` while
+it lasts). Palettes, settings and other dialogs have no Full Screen. A window of its own is dragged by the system, so it
+docks by its Dock button or menu, not by being dropped on a zone.
+
+A floating view that isn't the active one becomes it at a press, a wheel notch or a pinch over its drawing, and that press or
+notch then acts in it as in the active view (`BimApp::wake_floating`, `Canvas::wake`): a view on another screen is seldom
+the active one when the hand comes to it, and its first click or notch used to be spent on making it so. Its widget is a
+frame too new to have been hit by that press, so the canvas takes it itself in the frame it woke (`Canvas::woken`, in `track`,
+`navigate` and the 3D view's input). The pointer only passing over it leaves the active view, and the tool in hand, as they
+are. A view docked beside the active one still takes its first click to become active.
+
+Inside a window of its own the code runs in that window's pass of the one egui context: a call that takes the context's
+lock (`ctx.viewport_id()`, `ctx.input`, `ctx.content_rect()`) must never be made inside another one's closure
+(`ctx.data_mut(|d| …)`), or the window waits on itself for good. A dialog's room did that, and every dialog in a window of
+its own froze the app on its first frame. The tests reach these windows as eframe does (`tests/own_windows.rs`):
+`own_windows` turns embedding off and installs an immediate-viewport renderer that runs each window's pass inside the main
+one's, with events sent to a window by its title or viewport; a lock taken twice fails a debug build after 10 s.
 
 A working aid is drawn over a plan's or a ceiling plan's canvas, in `canvas()` right after the drawing: the view's name in the
 bottom left corner (`BimApp::corner_name`, over the view control bar where that floats over the corner, `bar_cover`; a ceiling plan's
@@ -87,6 +116,13 @@ block, and waited for on a thread of its own; `ask_file` is given what to do wit
 that goes on after a save (the unsaved-changes prompt's Save) is that `then`. A file dropped on the window is queued in
 `opens`, as one the system asked for. A test hands the app a `Dialog` whose answer it sends itself (`tests/dialog.rs`).
 
+An ask made while the window is drawn is queued and begun at the frame's end (`BimApp::start_dialogs`), where the frame's
+`eframe::Frame` is known: the dialog is parented with `rfd::AsyncFileDialog::set_parent`, so the window manager keeps it above
+BIMCraft and gives it the focus (issue 49). A dialog that does not answer within `DIALOG_TIMEOUT` (60 s) is let go, the status
+says so, and the next ask opens a new one; a second ask while one is still within the timeout says which dialog is open
+instead of silently doing nothing. The portal window belongs to another process and is not closed by the timeout: the user
+answers or cancels it.
+
 The window's size (`window.rs`, issue 37) is `Settings::window` (its size in points and whether it was maximized, never its place:
 Wayland tells an app none, and the window starts centred): `BimApp::watch_window` notes it once a frame, keeps it once it has held
 still for half a second, and writes nothing for a window left as it started; `main` starts the window at the size the file holds
@@ -95,7 +131,7 @@ changed) is made smaller, once, in the first frame that knows the screen (`fitte
 window can be), and centred when it has taken the size.
 
 The control port (`control.rs`, issue 41) is how an agent works on the project the window has open: `bimcraft --control PORT` binds
-only 127.0.0.1, makes a token (a version 4 GUID: 122 random bits) and writes both to `bridge.json` beside the favorites (for the user alone; the
+only 127.0.0.1, makes a token of 128 random bits and writes both to `bridge.json` beside the favorites (for the user alone; the
 window takes it away when it closes), and `bimcraft-cli mcp --connect` runs its tools on the window's session. The protocol is
 `bimcraft_core::bridge`. Generic `execute` and `script` cannot replace the project (`bridge::REFUSED`: `new`, `open`, `recover`,
 `highrise`, by any name, and a script is read through before it runs), but the narrow `lifecycle` request behind the MCP tools
@@ -140,9 +176,17 @@ undo history are as they were. It only reads, so it answers where agents may onl
 would save, undo, redo or replace the project is refused, as is a `favorite` other than `list`: saving or deleting one writes the
 user's favorites file, outside the project, even with no `path` given.
 Manage > Macros > Run Script (`script.rs`) is the same for the user: a script typed or pasted in a dialog, one command a line as
-the command line and agents write them. Try is that dry run, said in a line (`script::summary`) with the project untouched; Run takes
-the dry run first, so it refuses what it would refuse, and then runs the script as one undo step, `Script` (`Session::script_atomic`),
-all or nothing, and the status box says what it did.
+the command line and agents write them. `Session::script_plan` cuts it at its file commands — `save`, `open` and `new` are
+barriers — and `Session::script_run_plan` tries or runs the parts. Try checks the paths and runs each part up to the first
+`open`/`new` as a cumulative dry run, and changes nothing: the project, its history and its files stay as they were. It says
+what the parts would make and where it would save, open or create a file, and says plainly that the lines after an `open`/`new`
+run on the opened project and are not tried here. Run does it in parts: each part is dry-run and then run as one undo step,
+`Script` (`Session::script_atomic`), so a part before a file command is fixed when the file is written. `save` writes the
+project (or an export) and starts a new part; `open` and `new` save the changed current project to its own file first
+(a project that has never been saved is refused unless `discard_current`), then replace it and clear the undo history, and a
+line's `@name`/`$last` never crosses a barrier. The status box says how many lines and parts ran and which files were saved,
+opened or created. A script from outside the window (MCP) has no file commands: `script_dry_run` and `script_atomic` still
+refuse them.
 
 The interface's language is `lang::Lang`: a project's language, or Simplified Chinese (issue 38), which only the window speaks
 (a drawing's lettering, `font.rs`, is drawn in code and has no hanzi, so a project is never in Chinese and `Lang::project()` gives
@@ -473,7 +517,19 @@ tool, a ribbon button or a
 palette row, into a box to tick (`edit_tool`): a click ticks or clears it and takes no tool, and what is cleared is `tools_hidden`, left
 out of the ribbon and the palette (Find still lists it). A panel's name is a box too: clearing it hides the whole panel, in either profile,
 and keeps its tools in Edit Tools and Find; what is cleared is `panels_hidden`, keyed by `tab:<tab>/<panel>` (a plugin's
-`tab:plugin:<name>/<panel>`). A tab every panel of which is hidden says so, with a button that brings them all back. **Done** in Edit
+`tab:plugin:<name>/<panel>`). A right click on a panel's name — on the ribbon, on a folded panel's button, in Edit Tools or in the Tools
+palette — opens the panels menu (`ribbon::panel_menu`): the tab's panels, ticked while they are shown, then **Other Tabs** with every
+other tab's, a plugin's or a family document's. A tick hides or shows the panel at once, through the same `panels_hidden` and the same
+queue as Edit Tools' boxes; the menu stays open to change several, and closes when the panel it hangs from goes. A panel the project's
+scale leaves out is listed unticked and disabled, with a tooltip. The menu changes the window, not a preset: **Done**, **Update from
+Current Layout** or **Save Preset** keeps it. Both the menu and the preset editor list the panels from `BimApp::panel_groups`. A palette's dock
+header (or a tab of a stack of palettes, and a floating palette's title) takes the same right click: its menu lists every palette the window
+knows (`Palette::known`), ticked while it is open, and a tick closes or opens it at once through `Docking::show`, as View > User Interface's
+boxes do; the menu stays open for several and closes with the palette it hangs from. The Tools palette is left out of every palette list —
+this menu, Settings, the app bar's Palettes menu, View > User Interface and the preset editor — as the ribbon is: it is the tools' surface,
+the ribbon in Rev and the left column in BIMCraft, not a palette. `Palette::switchable` is that list. Tools has no close box either, and
+BIMCraft keeps it in the layout whatever a file or a preset said: a layout that closed it has it back on the next frame, as the ribbon is
+always there; **Reset Palette Layout** remains for the palettes that do close. A tab every panel of which is hidden says so, with a button that brings them all back. **Done** in Edit
 Tools keeps the palette layout, the panels and the tools in the preset the window wears (the one ticked in the Project scale chip); with
 no preset chosen it changes the window only and says so. The ribbon and the
 palette read both through `ribbon::tool_rules` and `ribbon::panel_rules`, set each frame; `ribbon::panel` leaves out a panel the scale or
@@ -735,7 +791,10 @@ bar over its bottom left, each drawn after the view in a child `Ui` that takes n
 allocate it, and an auto-sized floating view window would grow a little every frame), so they are over it for the hand too. A schedule
 keeps its tab strip, so its first rows aren't under the tabs. A plan or a section is fitted into what the two cards leave clear
 (`Canvas::room`, `FLOATING_CARD`), the Options Bar comes below the tabs (`BimApp::tabs_foot`), and a palette docks along the view only below
-them. The Options Bar (`BimApp::options_bar`) floats over the view's top left, an `Area` above it, while there's something on it (a
+them. Views also stand side by side in Split or Tile (`dock.rs`, `Arrange`), each in a window of its own with a header; a click
+on a schedule row in an inactive window both activates that window and picks what the row lists, while any other click only
+activates it. A pick made on a schedule row is applied once, after every view has drawn (`BimApp::pending_pick`), so the plan,
+the section and the 3D view all show it in the same frame. The Options Bar (`BimApp::options_bar`) floats over the view's top left, an `Area` above it, while there's something on it (a
 contextual tab's name, a tool's options): coming and going it takes no room, so the view never moves under a drag when a selection
 fills it, and a click on it never reaches the view. File > Settings > Layout picks Floating (the cards) or Compact (`BimApp::compact`, kept in `settings.json` as
 `layout`): the same pieces flush to the edges and square, the view's tabs and its control bar strips above and below it, `style::gap` and `style::card` reading it each frame (`style::follow`, given the `Look` the user kept: Compact and the Light Canvas).
@@ -1193,6 +1252,10 @@ made) and **Browse…** (the system's dialog, `.bimt` only). A template picked g
 unsaved changes are asked about first; `open_template` opens it, and one that is gone is said and taken off the list. A template
 opened (Browse…, Open, the system's open event) or saved is put first on the list when it isn't on it already, so New shows it;
 one already listed keeps its place. Templates are not added to Open Recent.
+
+The popup takes the keyboard while it is open: Empty Project is its default button and is focused when the popup opens, so Enter
+starts an empty project; Tab and Shift+Tab move to the templates, Browse… and Cancel, and Enter activates the one focused;
+Escape cancels. No window shortcut acts behind it.
 
 The list is the user's, not a project's: `templates.json` beside `recent.json` in the configuration folder (`Templates::load`
 reads it kindly, capped at `MAX_KEPT` entries and 256 KiB; a window made in a test keeps none until `keep_templates_in`).

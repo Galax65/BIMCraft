@@ -1,7 +1,5 @@
 # Coordinates
 
-> **Note (2026-12-04):** the window this write-up names was egui's, and it was removed that day; paths under `crates/ui-egui` and `apps/bimcraft` and names such as `BimApp` are in git history, and the desktop is Rune's now ([the Rune UI](rune-ui.md)). The core's part of this write-up is unchanged; what the Rune window has of this feature and what it lacks is in its area's "Not done" paragraphs ([dialogs](rune-ui-dialogs.md), [properties](rune-ui-properties.md), [views](rune-ui-views.md), [plan tools](rune-ui-tools.md)).
-
 Where a project stands in the world: Revit's Project Base Point, Survey Point and shared coordinates, with the traps its
 users complain of taken out. Why and what comes next: [the research](../coordinates-research.md) and
 [the plan](../coordinates-plan.md).
@@ -235,7 +233,10 @@ go through it, and the minimap draws the plan turned too. Properties' Graphics g
 North) under Detail Level for a plan and a ceiling plan. Tests: `coordinates_tests.rs` (the angle, the fit, the sheet),
 `tests/coordinates.rs` (the dropdown, a click through the turned canvas).
 
-The north arrow annotation, and the map and the sun (the plan's stage 8), are on the [roadmap](../../ROADMAP.md) (0.9).
+Choose **Annotate > North Arrow**, then click in the plan to place the symbol. The `north_arrow` command takes `at` and
+optionally `view`. The same arrow points toward the active location's true north in either orientation. It points up in a
+True North plan and turns by the site's angle in a Project North plan. The symbol keeps its paper size and exports through
+the plan's viewport on a sheet. The map and the sun are on the [roadmap](../../ROADMAP.md) (0.9).
 
 ## The desktop: Manage > Project Location
 
@@ -316,6 +317,16 @@ Duplicate and Rename; the leader's end is a grip (`BimApp::spot_grip_drag`), whi
 
 Shortcuts: Location LO, Specify Coordinates at a Point CP (the window steps aside at once for the point), Rotate Project
 North TN (Revit's RN is its Reinforcement Numbers, kept for that), Spot Coordinate PC; Keyboard Shortcuts (KS) lists them.
+
+## Solar position
+
+The `sun` command calculates geometric solar azimuth clockwise from true north and altitude above the horizon, both in
+degrees. It uses [NOAA's approximation](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) offline and does not correct for
+atmospheric refraction. Azimuth is null when the sun is directly above or below the observer.
+
+`sun {"date":"2026-06-21","time":"13:00","utc_offset_minutes":480}` uses the active project's internal origin converted to
+WGS84. Without an offset, the time is UTC. For a site without a projected CRS, give both `latitude` and `longitude` in
+degrees, with east and north positive. Enter the UTC offset for that date, including any applicable daylight saving time.
 
 ## Commands
 

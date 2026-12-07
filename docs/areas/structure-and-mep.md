@@ -1,7 +1,5 @@
 # Structure and the discipline tabs (Plumbing, Electrical, SPDA, Data)
 
-> **Note (2026-12-04):** the window this write-up names was egui's, and it was removed that day; paths under `crates/ui-egui` and `apps/bimcraft` and names such as `BimApp` are in git history, and the desktop is Rune's now ([the Rune UI](rune-ui.md)). The core's part of this write-up is unchanged; what the Rune window has of this feature and what it lacks is in its area's "Not done" paragraphs ([dialogs](rune-ui-dialogs.md), [properties](rune-ui-properties.md), [views](rune-ui-views.md), [plan tools](rune-ui-tools.md)).
-
 Moved from the root `CLAUDE.md`, word for word: the root keeps the rules and the map, and this file is read when the area is touched.
 
 Structure (`runs.rs`, `structure.rs`; the design for the five discipline tabs is in [docs/disciplines.md](../disciplines.md)). A run
@@ -40,7 +38,10 @@ through the section's line, `Solid::cuts`: the hull of where its edges cross it,
 it and know no category. A run's heights are those of its `justify` line, which a beam or a footing has at the top by default and
 anything else at the middle (`runs::default_justify`); the desktop keeps each run tool's own justification and offset
 (`keep_run_options`). A beam or strip footing can't stand or lean past 75°
-(`runs::check`, `may_stand`: what stands is a column; a pipe, a conduit or a conductor may stand, a riser). In plan (`render::stands`) a footing or a run
+(`runs::check`, `may_stand`: what stands is a column; a pipe, a conduit or a conductor may stand, a riser). A beam, a pipe, a duct or a cable tray may carry
+the shape another program drew it in (`Run::imported`: a Revit run's section and the ends its joins cut), drawn in 3D while it
+is the run it was drawn for, as [levels, walls and roofs](levels-walls-roofs.md) says of the other kinds; no other run may
+carry one (`Model::check`). In plan (`render::stands`) a footing or a run
 hangs under the level it is drawn on, its top flush with the view's bottom, and is seen (`seen_below` allows `TOL` for these only,
 or a wall of the storey below would show in the plan above); through the cut plane it's cut; over it and under the view range's top
 it's dashed; a faint dashed centre line is drawn where it's seen or overhead, which is also where a click picks it. A structural column and an
@@ -495,7 +496,7 @@ A materialized member is drawn as a section where a plan cuts it and as a solid 
 plan are a system's contour, never its members. It is a schedule row of `structuralframing` and an `IfcMember`/`IfcBeam` by
 role, linked to its host and system, with its own GUID made from them and its key. Hiding `structuralframing` hides the
 materialized members while the host's computed framing stays as it was; a plugin that materializes a framed host's members may
-`unframe` it so the two are not drawn twice. A file with framing members or systems is FORMAT 21.
+`unframe` it so the two are not drawn twice. A file with framing members or systems is FORMAT 22.
 
 #### Floors
 
